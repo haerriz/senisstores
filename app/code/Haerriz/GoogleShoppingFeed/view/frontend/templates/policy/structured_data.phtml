@@ -1,0 +1,7 @@
+<?php
+/** @var \Haerriz\GoogleShoppingFeed\Block\Policy\StructuredData $block */
+$jsonLd = $block->getJsonLd();
+?>
+<?php if ($jsonLd !== ''): ?>
+<script type="application/ld+json"><?= /* @noEscape */ $jsonLd ?></script>
+<?php endif; ?>

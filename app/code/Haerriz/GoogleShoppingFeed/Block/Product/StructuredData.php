@@ -1,93 +1,74 @@
 <?php
+declare(strict_types=1);
+
 namespace Haerriz\GoogleShoppingFeed\Block\Product;
 
-use Magento\Framework\View\Element\Template;
+use Haerriz\GoogleShoppingFeed\Model\StructuredData\ProductSchemaBuilder;
+use Magento\Catalog\Model\Product;
 use Magento\Framework\Registry;
-use Magento\Store\Model\StoreManagerInterface;
+use Magento\Framework\View\Element\Template;
+use Psr\Log\LoggerInterface;
 
 class StructuredData extends Template
 {
-    private $registry;
-    private $storeManager;
+    private Registry $registry;
+
+    private ProductSchemaBuilder $schemaBuilder;
+
+    private LoggerInterface $logger;
 
     public function __construct(
         Template\Context $context,
         Registry $registry,
-        StoreManagerInterface $storeManager,
+        ProductSchemaBuilder $schemaBuilder,
+        LoggerInterface $logger,
         array $data = []
     ) {
         parent::__construct($context, $data);
-        $this->registry     = $registry;
-        $this->storeManager = $storeManager;
+        $this->registry = $registry;
+        $this->schemaBuilder = $schemaBuilder;
+        $this->logger = $logger;
     }
 
-    public function getProduct()
+    public function getProduct(): ?Product
     {
-        return $this->registry->registry('current_product');
+        $product = $this->registry->registry('current_product');
+
+        return $product instanceof Product ? $product : null;
     }
 
     public function getJsonLd(): string
     {
         $product = $this->getProduct();
-        if (!$product) {
+        if ($product === null) {
             return '';
         }
 
         try {
-            $store    = $this->storeManager->getStore();
-            $currency = $store->getCurrentCurrencyCode();
-            $mediaUrl = $store->getBaseUrl(\Magento\Framework\UrlInterface::URL_TYPE_MEDIA);
-
-            $imageUrl = '';
-            if ($product->getImage() && $product->getImage() !== 'no_selection') {
-                $imageUrl = rtrim($mediaUrl, '/') . '/catalog/product' . $product->getImage();
+            $schema = $this->schemaBuilder->build($product);
+            if ($schema === []) {
+                return '';
             }
 
-            $schema = [
-                '@context' => 'https://schema.org/',
-                '@type'    => 'Product',
-                'name'     => (string)$product->getName(),
-                'sku'      => (string)$product->getSku(),
-                'description' => strip_tags((string)$product->getDescription()),
-                'brand'    => [
-                    '@type' => 'Brand',
-                    'name'  => (string)($product->getData('manufacturer') ?: $store->getName()),
-                ],
-                'offers'   => [
-                    '@type'         => 'Offer',
-                    'priceCurrency' => $currency,
-                    'price'         => number_format((float)$product->getFinalPrice(), 2, '.', ''),
-                    'availability'  => $product->isAvailable()
-                        ? 'https://schema.org/InStock'
-                        : 'https://schema.org/OutOfStock',
-                    'url'           => $product->getProductUrl(),
-                    'seller'        => ['@type' => 'Organization', 'name' => $store->getName()],
-                ],
-            ];
+            $json = json_encode(
+                $schema,
+                JSON_HEX_TAG
+                | JSON_HEX_APOS
+                | JSON_HEX_QUOT
+                | JSON_HEX_AMP
+                | JSON_UNESCAPED_SLASHES
+                | JSON_UNESCAPED_UNICODE
+                | JSON_THROW_ON_ERROR
+            );
 
-            if ($imageUrl) {
-                $schema['image'] = $imageUrl;
-            }
+            return is_string($json) ? $json : '';
+        } catch (\Throwable $exception) {
+            $this->logger->warning(
+                'Unable to render Google product structured data.',
+                ['product_id' => $product->getId(), 'exception' => $exception]
+            );
 
-            // Add AggregateRating only if review data available
-            if ($product->getData('rating_summary')) {
-                $schema['aggregateRating'] = [
-                    '@type'       => 'AggregateRating',
-                    'ratingValue' => round((float)$product->getData('rating_summary') / 20, 1),
-                    'reviewCount' => (int)$product->getData('reviews_count'),
-                    'bestRating'  => 5,
-                    'worstRating' => 1,
-                ];
-            }
-
-        } catch (\Exception $e) {
             return '';
         }
-
-        return json_encode(
-            $schema,
-            JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
-            | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
-        );
     }
 }
