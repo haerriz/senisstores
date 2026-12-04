@@ -1,0 +1,11 @@
+application:
+  runtimeManifest:
+    packages:
+      senisstores:
+        actions:
+          storefront-status:
+            function: actions/storefront-status/index.js
+            runtime: nodejs:24
+            web: 'no'
+            limits:
+              timeout: 15000

@@ -1,0 +1,7 @@
+/.adobe/
+/.aio*
+/.env*
+/.wskprops
+/dist/
+/node_modules/
+/workspace-config*.json

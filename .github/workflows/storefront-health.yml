@@ -1,0 +1,39 @@
+name: Seni’s Stores storefront health
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  storefront-health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    defaults:
+      run:
+        working-directory: app-builder
+    steps:
+      - name: Check out the health check
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: app-builder
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Test the health check
+        run: node --test
+      - name: Check the live storefront and sitemap
+        run: |
+          node <<'NODE'
+          const { main } = require('./actions/storefront-status');
+          main().then((result) => {
+            console.log(JSON.stringify(result, null, 2));
+            if (!result.healthy) process.exitCode = 1;
+          });
+          NODE
