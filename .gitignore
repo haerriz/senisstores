@@ -5,6 +5,7 @@
 !/composer.lock
 !/auth.json
 !/README.md
+!/app-builder/
 !/app/
 /app/etc/env.php
 !/app/code/
