@@ -7,6 +7,9 @@ use Magento\Shipping\Model\Carrier\CarrierInterface;
 
 class Shiprocket extends AbstractCarrier implements CarrierInterface
 {
+    private const TOKEN_CACHE_KEY = 'shiprocket_auth_token_hash';
+    private const TOKEN_CACHE_LIFETIME = 9 * 24 * 60 * 60;
+
     protected $_code = 'shiprocket';
     protected $_isFixed = false;
 
@@ -201,6 +204,13 @@ class Shiprocket extends AbstractCarrier implements CarrierInterface
         $result = $this->rateResultFactory->create();
         $this->logger->info('Shiprocket: Requesting serviceability with Weight: ' . $totalWeight . ', L: ' . $boxLength . ', W: ' . $boxWidth . ', H: ' . $boxHeight);
         $couriers = $this->getCourierRates($token, $pickupPostcode, $destPostcode, $totalWeight, $boxLength, $boxWidth, $boxHeight);
+        if ($couriers === null) {
+            $token = $this->getApiToken($apiEmail, $apiPassword, $token);
+            if (!$token) {
+                return $result;
+            }
+            $couriers = $this->getCourierRates($token, $pickupPostcode, $destPostcode, $totalWeight, $boxLength, $boxWidth, $boxHeight) ?? [];
+        }
 
         $this->logger->info('Shiprocket: Received ' . count($couriers) . ' couriers from API.');
 
@@ -248,11 +258,10 @@ class Shiprocket extends AbstractCarrier implements CarrierInterface
         return $value > 0 ? $value : $default;
     }
 
-    private function getApiToken($email, $password)
+    private function getApiToken($email, $password, ?string $rejectedToken = null)
     {
-        $cacheKey = 'shiprocket_auth_token_hash';
-        $token = $this->cache->load($cacheKey);
-        if ($token) {
+        $token = $this->cache->load(self::TOKEN_CACHE_KEY);
+        if ($token && $token !== $rejectedToken) {
             return $token;
         }
 
@@ -264,17 +273,20 @@ class Shiprocket extends AbstractCarrier implements CarrierInterface
 
         try {
             $this->httpClient->setOption(CURLOPT_TIMEOUT, 15);
+            $this->httpClient->removeHeader('Authorization');
             $this->httpClient->addHeader('Content-Type', 'application/json');
             $this->httpClient->post($apiUrl, $params);
             
             $response = json_decode($this->httpClient->getBody(), true);
-            if (isset($response['token'])) {
+            if (isset($response['token']) && is_string($response['token']) && $response['token'] !== '') {
                 $token = $response['token'];
-                // Cache token for 11 days (Shiprocket tokens expire in 12 days)
-                $this->cache->save($token, $cacheKey, [], 11 * 24 * 3600);
+                // Shiprocket tokens expire in 10 days. Refresh before that deadline.
+                $this->cache->save($token, self::TOKEN_CACHE_KEY, [], self::TOKEN_CACHE_LIFETIME);
                 return $token;
             } else {
-                $this->logger->error('Shiprocket Login API error response: ' . $this->httpClient->getBody());
+                $this->logger->error('Shiprocket: Login API did not return a token.', [
+                    'status' => $this->httpClient->getStatus(),
+                ]);
             }
         } catch (\Exception $e) {
             $this->logger->error('Shiprocket Login Exception: ' . $e->getMessage());
@@ -283,7 +295,8 @@ class Shiprocket extends AbstractCarrier implements CarrierInterface
         return false;
     }
 
-    private function getCourierRates($token, $pickup, $delivery, $weight, $length, $width, $height)
+    /** @return array|null Courier results, or null when the API rejects the token. */
+    private function getCourierRates($token, $pickup, $delivery, $weight, $length, $width, $height): ?array
     {
         $apiUrl = $this->getConfigData('api_url') . '/courier/serviceability/';
         
@@ -306,7 +319,14 @@ class Shiprocket extends AbstractCarrier implements CarrierInterface
             $this->httpClient->addHeader('Content-Type', 'application/json');
             $this->httpClient->get($fullUrl);
 
-            $response = json_decode($this->httpClient->getBody(), true);
+            $body = $this->httpClient->getBody();
+            $response = json_decode($body, true);
+            $status = $this->httpClient->getStatus();
+            $message = is_array($response) ? ($response['message'] ?? '') : ($response ?? $body);
+            if ($status === 401 || (is_string($message) && strcasecmp(trim($message), 'Invalid token') === 0)) {
+                $this->logger->warning('Shiprocket: Serviceability rejected the API token.', ['status' => $status]);
+                return null;
+            }
             
             if (isset($response['data']['available_courier_companies']) && is_array($response['data']['available_courier_companies'])) {
                 $couriers = [];
@@ -322,7 +342,7 @@ class Shiprocket extends AbstractCarrier implements CarrierInterface
                 }
                 return $couriers;
             } else {
-                $this->logger->info('Shiprocket Serviceability API info: ' . $this->httpClient->getBody());
+                $this->logger->info('Shiprocket: Serviceability returned no couriers.', ['status' => $status]);
             }
         } catch (\Exception $e) {
             $this->logger->error('Shiprocket Serviceability Exception: ' . $e->getMessage());

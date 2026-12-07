@@ -1,5 +1,5 @@
 <!-- Google Tag Manager -->
-<script>
+<?php $gtmBootstrap = <<<'JS'
 (function (w, d, s, l, i) {
     w[l] = w[l] || [];
     w[l].push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
@@ -10,7 +10,9 @@
     tagManagerScript.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dataLayerName;
     firstScript.parentNode.insertBefore(tagManagerScript, firstScript);
 }(window, document, 'script', 'dataLayer', 'GTM-PPXNH4PX'));
-</script>
+JS;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $gtmBootstrap, false) ?>
 <!-- End Google Tag Manager -->
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PPXNH4PX"

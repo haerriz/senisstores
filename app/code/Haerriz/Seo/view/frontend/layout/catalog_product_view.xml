@@ -2,6 +2,18 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
         <referenceBlock name="breadcrumbs" remove="true"/>
+        <referenceContainer name="product.info.main">
+            <block class="Magento\Catalog\Block\Product\View"
+                   name="haerriz.product.delivery-note"
+                   template="Haerriz_Seo::product-delivery-note.phtml"
+                   after="product.info"/>
+        </referenceContainer>
+        <referenceContainer name="content">
+            <block class="Magento\Catalog\Block\Product\View"
+                   name="haerriz.product.related-links"
+                   template="Haerriz_Seo::product-related-links.phtml"
+                   after="product.info.details"/>
+        </referenceContainer>
         <referenceContainer name="page.top">
             <block class="Haerriz\Seo\Block\ProductBreadcrumbs"
                    name="haerriz.product.breadcrumbs"

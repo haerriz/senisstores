@@ -3,6 +3,7 @@
     <body>
         <referenceContainer name="after.body.start">
             <block class="Magento\Framework\View\Element\Template" name="haerriz.gtm" template="Haerriz_Seo::analytics/gtm.phtml" before="-"/>
+            <block class="Magento\Framework\View\Element\Template" name="haerriz.ga4.setup" template="Haerriz_Seo::analytics/setup.phtml" before="haerriz.gtm"/>
         </referenceContainer>
         <referenceContainer name="footer-container">
             <block class="Magento\Framework\View\Element\Template" name="haerriz.seo.internal.links" template="Haerriz_Seo::internal-links.phtml" after="-"/>

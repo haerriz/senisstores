@@ -28,3 +28,9 @@
 
 # Private runtime and Composer credentials
 /auth.json
+
+# Local Magento configuration backups
+/app/etc/env.php.bak*
+/app/etc/env.php.*.bak*
+/app/etc/config.php.bak*
+/app/etc/config.php.*.bak*

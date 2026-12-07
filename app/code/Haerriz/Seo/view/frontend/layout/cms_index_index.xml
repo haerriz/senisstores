@@ -4,6 +4,16 @@
         <link src="https://senisstores.com/" src_type="url" rel="canonical"/>
     </head>
     <body>
+        <referenceContainer name="content">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="haerriz.home.featured-set"
+                   template="Haerriz_Seo::home-featured-set.phtml"
+                   before="-"/>
+            <block class="Magento\Framework\View\Element\Template"
+                   name="haerriz.home.shop-shortcuts"
+                   template="Haerriz_Seo::home-shop-shortcuts.phtml"
+                   before="cms_page"/>
+        </referenceContainer>
         <referenceContainer name="before.body.end">
             <block class="Magento\Framework\View\Element\Template" name="haerriz.local.schema" template="Haerriz_Seo::schema/local-business.phtml"/>
         </referenceContainer>

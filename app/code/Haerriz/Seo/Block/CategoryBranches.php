@@ -36,4 +36,20 @@ class CategoryBranches extends Template
         }
         return $branches;
     }
+
+    /** @return array<string, \Magento\Framework\Phrase> */
+    public function getWhiteCementPacks(): array
+    {
+        $category = $this->registry->registry('current_category');
+        if (!$category instanceof Category
+            || !in_array($category->getUrlKey(), ['hardware-products', 'masonry-tools'], true)
+        ) {
+            return [];
+        }
+
+        return [
+            'birla-white-portland-cement-1kg.html' => __('Birla White Cement 1 kg'),
+            'birla-white-portland-cement-5kg.html' => __('Birla White Cement 5 kg'),
+        ];
+    }
 }
