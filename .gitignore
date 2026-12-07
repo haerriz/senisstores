@@ -26,3 +26,8 @@
 /bin/
 /phpserver/
 
+# Keep local Magento configuration backups out of Git
+/app/etc/env.php.bak*
+/app/etc/env.php.*.bak*
+/app/etc/config.php.bak*
+/app/etc/config.php.*.bak*
