@@ -1,0 +1,24 @@
+{
+    "name": "haerriz/module-qtyupdate",
+    "description": "Magento 2 module to add seamless AJAX +/- quantity buttons across PLP, PDP, Minicart, Cart, and Checkout.",
+    "type": "magento2-module",
+    "version": "1.0.0",
+    "license": [
+        "OSL-3.0",
+        "AFL-3.0"
+    ],
+    "require": {
+        "php": "~7.4.0||~8.1.0||~8.2.0||~8.3.0",
+        "magento/framework": "*",
+        "magento/module-catalog": "*",
+        "magento/module-checkout": "*"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "Haerriz\\QtyUpdate\\": ""
+        }
+    }
+}
