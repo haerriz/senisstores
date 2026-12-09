@@ -101,9 +101,6 @@ class ProductSchemaBuilder
                         '@id' => $this->policySchemaBuilder->getShippingServiceId(),
                     ],
                 ],
-                'hasMerchantReturnPolicy' => [
-                    '@id' => $this->policySchemaBuilder->getReturnPolicyId(),
-                ],
             ],
         ];
 

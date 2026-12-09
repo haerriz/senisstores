@@ -1,0 +1,13 @@
+<?php /** @var \Magento\Checkout\Block\Cart\Shipping $block */ ?>
+<?php if (!$block->getQuote()->isVirtual()): ?>
+    <p id="senis-cart-delivery-hint">
+        <?= $block->escapeHtml(__('Enter your PIN code to check delivery and packing costs before checkout.')) ?>
+    </p>
+    <script type="text/x-magento-init">
+    {
+        "#block-shipping": {
+            "collapsible": {"active": true, "saveState": false}
+        }
+    }
+    </script>
+<?php endif; ?>

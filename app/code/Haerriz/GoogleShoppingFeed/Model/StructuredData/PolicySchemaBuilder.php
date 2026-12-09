@@ -68,7 +68,12 @@ class PolicySchemaBuilder
 
     public function getReturnPolicyId(): string
     {
-        return $this->getBaseUrl() . self::RETURN_POLICY_PATH . '#policy';
+        return $this->getReturnPolicyUrl() . '#policy';
+    }
+
+    public function getReturnPolicyUrl(): string
+    {
+        return $this->getBaseUrl() . self::RETURN_POLICY_PATH;
     }
 
     public function getStoreName(): string
@@ -140,9 +145,7 @@ class PolicySchemaBuilder
             'hasMerchantReturnPolicy' => [
                 '@type' => 'MerchantReturnPolicy',
                 '@id' => $this->getReturnPolicyId(),
-                'applicableCountry' => 'IN',
-                'returnPolicyCategory' => 'https://schema.org/MerchantReturnNotPermitted',
-                'merchantReturnLink' => $this->getBaseUrl() . self::RETURN_POLICY_PATH,
+                'merchantReturnLink' => $this->getReturnPolicyUrl(),
             ],
         ];
     }

@@ -48,18 +48,17 @@ class PolicySchemaBuilderTest extends TestCase
         $this->assertArrayNotHasKey('shippingRate', $service['shippingConditions']);
     }
 
-    public function testBuildsNoReturnsPolicy(): void
+    public function testLinksToStorePolicyWithoutInventingConditionsOrDurations(): void
     {
         $schema = $this->builder->build(PolicySchemaBuilder::TYPE_RETURN);
         $policy = $schema['hasMerchantReturnPolicy'];
 
-        $this->assertSame('IN', $policy['applicableCountry']);
-        $this->assertSame(
-            'https://schema.org/MerchantReturnNotPermitted',
-            $policy['returnPolicyCategory']
-        );
+        $this->assertSame('MerchantReturnPolicy', $policy['@type']);
         $this->assertSame('https://senisstores.com/refund-policy#policy', $policy['@id']);
+        $this->assertSame('https://senisstores.com/refund-policy', $policy['merchantReturnLink']);
+        $this->assertArrayNotHasKey('returnPolicyCategory', $policy);
         $this->assertArrayNotHasKey('merchantReturnDays', $policy);
+        $this->assertArrayNotHasKey('returnFees', $policy);
     }
 
     public function testRejectsUnknownPolicyType(): void

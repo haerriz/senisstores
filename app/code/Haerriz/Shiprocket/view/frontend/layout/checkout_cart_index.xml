@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="cart.summary">
+            <block class="Magento\Checkout\Block\Cart\Shipping"
+                   name="haerriz.cart.delivery.estimate"
+                   before="checkout.cart.shipping"
+                   template="Haerriz_Shiprocket::cart/delivery-estimate.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

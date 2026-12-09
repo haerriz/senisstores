@@ -170,14 +170,6 @@ class StructuredData extends Template
                 'price' => number_format((float) $product->getFinalPrice(), 2, '.', ''),
                 'availability' => $availabilitySchema,
                 'itemCondition' => 'https://schema.org/NewCondition',
-                'hasMerchantReturnPolicy' => [
-                    '@type' => 'MerchantReturnPolicy',
-                    'applicableCountry' => 'IN',
-                    'returnPolicyCategory' => 'https://schema.org/MerchantReturnNotPermitted',
-                    'merchantReturnDays' => 0,
-                    'returnMethod' => 'https://schema.org/ReturnNotPermitted',
-                    'returnFees' => 'https://schema.org/ReturnFeesNotApplicable'
-                ],
                 'shippingDetails' => [
                     '@type' => 'OfferShippingDetails',
                     'shippingRate' => [

@@ -24,6 +24,19 @@ class StructuredData extends Template
         $this->logger = $logger;
     }
 
+    protected function _prepareLayout()
+    {
+        if ($this->getData('policy_type') === PolicySchemaBuilder::TYPE_RETURN) {
+            $this->pageConfig->addRemotePageAsset(
+                $this->schemaBuilder->getReturnPolicyUrl(),
+                'canonical',
+                ['attributes' => ['rel' => 'canonical']]
+            );
+        }
+
+        return parent::_prepareLayout();
+    }
+
     public function getJsonLd(): string
     {
         try {

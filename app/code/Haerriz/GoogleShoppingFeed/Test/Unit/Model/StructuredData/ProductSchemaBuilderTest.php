@@ -44,9 +44,6 @@ class ProductSchemaBuilderTest extends TestCase
         ]);
         $this->policyBuilder->method('getShippingServiceId')
             ->willReturn('https://senisstores.com/ship-and-delivery-policy#standard');
-        $this->policyBuilder->method('getReturnPolicyId')
-            ->willReturn('https://senisstores.com/refund-policy#policy');
-
         $this->builder = new ProductSchemaBuilder($storeManager, $this->policyBuilder);
     }
 
@@ -80,10 +77,7 @@ class ProductSchemaBuilderTest extends TestCase
             'https://senisstores.com/ship-and-delivery-policy#standard',
             $offer['shippingDetails']['hasShippingService']['@id']
         );
-        $this->assertSame(
-            'https://senisstores.com/refund-policy#policy',
-            $offer['hasMerchantReturnPolicy']['@id']
-        );
+        $this->assertArrayNotHasKey('hasMerchantReturnPolicy', $offer);
     }
 
     public function testEmitsOnlyVerifiedIdentifiers(): void

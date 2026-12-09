@@ -4,6 +4,7 @@
         <sequence>
             <module name="Magento_Catalog"/>
             <module name="Magento_Cms"/>
+            <module name="Magento_CmsUrlRewrite"/>
             <module name="Magento_Checkout"/>
             <module name="Magento_GoogleGtag"/>
         </sequence>
