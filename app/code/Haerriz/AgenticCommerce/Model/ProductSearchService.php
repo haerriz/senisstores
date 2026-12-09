@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Haerriz\AgenticCommerce\Model;
 
 use Haerriz\AgenticCommerce\Model\Search\SearchAdapterInterface;
+use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\CatalogInventory\Helper\Stock as StockHelper;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
@@ -14,6 +15,9 @@ use Psr\Log\LoggerInterface;
 
 class ProductSearchService implements SearchAdapterInterface
 {
+    private const MAX_PHRASE_LENGTH = 500;
+    private const MAX_SEARCH_TERMS = 24;
+
     private const SEARCH_STOP_WORDS = [
         'a', 'an', 'and', 'the', 'for', 'with', 'from', 'to', 'of', 'in', 'on',
         'show', 'find', 'give', 'list', 'me', 'please', 'product', 'products', 'item', 'items',
@@ -44,6 +48,7 @@ class ProductSearchService implements SearchAdapterInterface
 
         $collection = $this->collectionFactory->create();
         $collection->setStoreId($storeId);
+        $collection->addWebsiteFilter([(int)$store->getWebsiteId()]);
         $customerGroupId = max(0, (int)($arguments['_customer_group_id'] ?? 0));
         if (method_exists($collection, 'setCustomerGroupId')) {
             $collection->setCustomerGroupId($customerGroupId);
@@ -53,6 +58,7 @@ class ProductSearchService implements SearchAdapterInterface
         // page, can bind the root category. Root categories commonly contain no
         // direct products, making an otherwise valid store-wide search empty.
         $collection->addAttributeToFilter('visibility', ['in' => $this->visibility->getVisibleInSearchIds()]);
+        $collection->addAttributeToFilter('status', ['eq' => Status::STATUS_ENABLED]);
         $selectAttributes = array_values(array_unique(array_merge(
             ['name', 'sku', 'price', 'small_image', 'image'],
             $this->metadataService->getDisplayAttributeCodes($storeId)
@@ -62,16 +68,11 @@ class ProductSearchService implements SearchAdapterInterface
         $collection->addMinimalPrice()->addFinalPrice()->addTaxPercents()->addUrlRewrite(0);
 
         if ($phrase !== '') {
-            // The standalone fulltext collection is coupled to Magento's search
-            // layer/request container. Used as a generic service it can resolve to
-            // an empty ID set (`AND (NULL)`). Apply a conservative literal catalog
-            // match here; extensions can still replace this native adapter through
-            // SearchAdapterRegistry when semantic/hosted search is desired.
-            $this->applyStrictPhraseGuard($collection, $phrase, $storeId);
+            $this->applyPhrase($collection, $phrase);
         }
 
         foreach ($filters as $filter) {
-            $this->applyFilter($collection, $filter);
+            $this->applyFilter($collection, $filter, $storeId);
         }
 
         $sort = is_array($arguments['sort'] ?? null) ? $arguments['sort'] : [];
@@ -107,32 +108,51 @@ class ProductSearchService implements SearchAdapterInterface
         ];
     }
 
-    private function applyStrictPhraseGuard($collection, string $phrase, int $storeId): void
+    private function applyPhrase($collection, string $phrase): void
     {
-        $terms = $this->meaningfulTerms($phrase);
-        if ($terms === []) {
+        $terms = mb_strlen($phrase) <= self::MAX_PHRASE_LENGTH ? $this->meaningfulTerms($phrase) : [];
+        if ($terms === [] || count($terms) > self::MAX_SEARCH_TERMS) {
+            $collection->addAttributeToFilter('entity_id', ['eq' => 0]);
             return;
         }
-        // Name and SKU are present for every valid Magento product. Adding optional
-        // EAV text attributes to one OR filter creates inner joins and can exclude
-        // otherwise valid products that simply have no description value.
-        $attributes = ['name', 'sku'];
-        // This is a broad-result safety net, not a replacement search engine. Require at least one
-        // strong literal signal in shopper-searchable text so unrelated prompts cannot degrade to the
-        // whole catalog, while still allowing Magento/OpenSearch to perform stemming/synonym ranking.
-        usort($terms, static fn(string $a, string $b): int => mb_strlen($b) <=> mb_strlen($a));
-        $conditions = [];
-        foreach (array_slice($terms, 0, 2) as $term) {
-            $like = '%' . addcslashes($term, '%_\\') . '%';
-            foreach ($attributes as $attribute) {
-                $conditions[] = ['attribute' => $attribute, 'like' => $like];
-            }
+        foreach ($terms as $term) {
+            // Each term must match, but it may be present in either the name or SKU.
+            $pattern = ctype_digit($term[0])
+                ? '(?<![[:alnum:]])(?<![0-9]\.)(?:' . $this->termPattern($term) . ')(?![[:alnum:]])(?!\.[0-9])'
+                : '(^|[^[:alnum:]])(' . $this->termPattern($term) . ')($|[^[:alnum:]])';
+            $collection->addAttributeToFilter([
+                ['attribute' => 'name', 'regexp' => $pattern],
+                ['attribute' => 'sku', 'regexp' => $pattern],
+            ]);
         }
-        if ($conditions !== []) {
-            // Conditions in the same attribute-filter call are OR-ed. One strong term is sufficient;
-            // the Magento fulltext result remains authoritative for final relevance/order.
-            $collection->addAttributeToFilter($conditions);
+    }
+
+    private function termPattern(string $term): string
+    {
+        if (preg_match('/^(\d+(?:\.\d+)?)[\s_-]*(ml|kg|g|cm|mm|inches|inch|in)$/D', $term, $measure)) {
+            $unit = str_starts_with($measure[2], 'in') ? '(inch(es)?|in)' : $measure[2];
+            return preg_quote($measure[1]) . '[-_[:space:]]*' . $unit;
         }
+        if (!preg_match('/^[a-z]{3,}$/D', $term)) {
+            return preg_quote($term);
+        }
+
+        $singular = preg_replace(
+            ['/(?<=[^aeiou])ies$/', '/(?<=ch|sh|ss|x|zz)es$/', '/(?<![su])s$/'],
+            ['y', '', ''],
+            $term
+        ) ?? $term;
+        $plural = match (true) {
+            (bool)preg_match('/[^aeiou]y$/', $singular) => substr($singular, 0, -1) . 'ies',
+            (bool)preg_match('/(?:ch|sh|ss|x|zz)$/', $singular) => $singular . 'es',
+            default => $singular . 's',
+        };
+        $alternate = match ($singular) {
+            'aluminum' => 'aluminium',
+            'aluminium' => 'aluminum',
+            default => $singular,
+        };
+        return implode('|', array_unique([$term, $singular, $plural, $alternate]));
     }
 
     private function applyBestsellerSort($collection, int $storeId, string $direction): void
@@ -161,15 +181,16 @@ class ProductSearchService implements SearchAdapterInterface
     private function meaningfulTerms(string $phrase): array
     {
         $normalized = mb_strtolower($phrase);
-        $normalized = preg_replace('/[^\p{L}\p{N}._-]+/u', ' ', $normalized) ?? $normalized;
-        $terms = preg_split('/\s+/u', trim($normalized)) ?: [];
-        $terms = array_values(array_filter($terms, static function (string $term): bool {
-            return mb_strlen($term) >= 2 && !in_array($term, self::SEARCH_STOP_WORDS, true);
-        }));
-        return array_slice(array_values(array_unique($terms)), 0, 6);
+        $normalized = preg_replace('/\b(what|which|where)[’\']s\b/u', '$1', $normalized) ?? $normalized;
+        preg_match_all(
+            '/(?<![\p{L}\p{N}])\d+(?:\.\d+)?(?:[\s_-]*(?:ml|kg|g|cm|mm|inches|inch)|in)?(?![\p{L}\p{N}])|[\p{L}\p{N}]+/u',
+            $normalized,
+            $matches
+        );
+        return array_values(array_diff(array_unique($matches[0] ?? []), self::SEARCH_STOP_WORDS));
     }
 
-    private function applyFilter($collection, array $filter): void
+    private function applyFilter($collection, array $filter, int $storeId): void
     {
         $attribute = $filter['attribute'];
         $values = $filter['values'];
@@ -207,6 +228,26 @@ class ProductSearchService implements SearchAdapterInterface
         if ($condition === 'range' && count($values) >= 2) {
             $collection->addAttributeToFilter($attribute, ['from' => $values[0], 'to' => $values[1]]);
             return;
+        }
+        $metadata = $this->metadataService->getByCode($attribute, $storeId);
+        if (($metadata['frontend_input'] ?? null) === 'multiselect') {
+            if ($condition === 'nin') {
+                foreach ($values as $value) {
+                    // Optional attributes with no selections do not contain an excluded option.
+                    $collection->addAttributeToFilter([
+                        ['attribute' => $attribute, 'nfinset' => $value],
+                        ['attribute' => $attribute, 'null' => true],
+                    ], null, 'left');
+                }
+                return;
+            }
+            if (in_array($condition, ['eq', 'in'], true)) {
+                $collection->addAttributeToFilter(array_map(
+                    static fn(string $value): array => ['attribute' => $attribute, 'finset' => $value],
+                    $values
+                ));
+                return;
+            }
         }
         $conditionMap = [
             'eq' => 'eq', 'in' => 'in', 'nin' => 'nin', 'match' => 'like', 'from' => 'gteq', 'to' => 'lteq',

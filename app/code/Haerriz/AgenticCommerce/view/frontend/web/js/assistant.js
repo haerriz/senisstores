@@ -136,13 +136,21 @@
         }
 
         function emitAgentEvent(name, detail) {
-            const payload = Object.assign({
-                conversation_id: state.conversation_id || '',
-                client_id: state.client_id || ''
-            }, detail || {});
             try {
-                root.dispatchEvent(new CustomEvent('haerriz:agentic:' + name, {bubbles: true, detail: payload}));
+                root.dispatchEvent(new CustomEvent('haerriz:agentic:' + name, {bubbles: true, detail: detail || {}}));
             } catch (e) {}
+        }
+
+        function storeUrl(value) {
+            if (typeof value !== 'string' || !value.trim()) return '';
+            try {
+                const url = new URL(value, window.location.href);
+                if ((url.protocol === 'https:' || url.protocol === 'http:')
+                    && url.origin === window.location.origin && !url.username && !url.password) {
+                    return url.href;
+                }
+            } catch (e) {}
+            return '';
         }
 
         function ordinal(index) {
@@ -183,8 +191,9 @@
                 const card = text('article', 'agentic-commerce__product', '');
                 const imageLink = document.createElement('a');
                 imageLink.className = 'agentic-commerce__product-image-wrap';
-                imageLink.href = p.url || '#';
-                imageLink.addEventListener('click', function () { emitAgentEvent('product-click', {sku: p.sku || '', position: index + 1, url: p.url || ''}); });
+                const productUrl = storeUrl(p.url);
+                imageLink.href = productUrl || '#';
+                imageLink.addEventListener('click', function () { emitAgentEvent('product-click', {sku: p.sku || '', position: index + 1}); });
                 if (p.image) {
                     const img = document.createElement('img');
                     img.className = 'agentic-commerce__product-image';
@@ -196,8 +205,8 @@
                 const body = text('div', 'agentic-commerce__product-body', '');
                 const name = text('h3', 'agentic-commerce__product-name', '');
                 const productLink = text('a', '', p.name || p.sku || 'Product');
-                productLink.href = p.url || '#';
-                productLink.addEventListener('click', function () { emitAgentEvent('product-click', {sku: p.sku || '', position: index + 1, url: p.url || ''}); });
+                productLink.href = productUrl || '#';
+                productLink.addEventListener('click', function () { emitAgentEvent('product-click', {sku: p.sku || '', position: index + 1}); });
                 name.appendChild(productLink);
                 body.appendChild(name);
                 const price = text('div', 'agentic-commerce__price', p.formatted_price || p.price || '');
@@ -246,7 +255,7 @@
                     cardActions.appendChild(save);
                 }
                 const open = text('a', 'agentic-commerce__product-button agentic-commerce__product-link', 'View');
-                open.href = p.url || '#';
+                open.href = productUrl || '#';
                 cardActions.appendChild(open);
                 body.appendChild(cardActions);
                 card.appendChild(imageLink);
@@ -554,7 +563,7 @@
                 const row = text('div', 'agentic-commerce__wishlist-item', '');
                 const product = item.product || item || {};
                 const link = text('a', 'agentic-commerce__cart-name', product.name || product.sku || 'Product');
-                link.href = product.url || '#';
+                link.href = storeUrl(product.url) || '#';
                 row.appendChild(link);
                 if (interactive !== false) {
                     const remove = text('button', 'agentic-commerce__cart-remove', 'Remove');
@@ -601,7 +610,7 @@
             items.slice(0, 5).forEach(function (item) {
                 const card = text('div', 'agentic-commerce__knowledge-item', '');
                 const link = text('a', 'agentic-commerce__knowledge-title', item.title || 'Read more');
-                link.href = item.url || '#';
+                link.href = storeUrl(item.url) || '#';
                 card.appendChild(link);
                 if (item.snippet || item.excerpt) card.appendChild(text('p', '', item.snippet || item.excerpt));
                 wrap.appendChild(card);
@@ -626,12 +635,13 @@
             const wrap = text('div', 'agentic-commerce__actions', '');
             let autoUrl = '';
             actions.forEach(function (a) {
-                if (a.type !== 'navigate' || !a.url) return;
+                const url = a.type === 'navigate' ? storeUrl(a.url) : '';
+                if (!url) return;
                 const link = text('a', 'agentic-commerce__action', a.label || 'Open');
-                link.href = a.url;
+                link.href = url;
                 wrap.appendChild(link);
                 if (!autoUrl && interactive !== false && root.dataset.autoNavigation === '1' && a.auto_navigate === true) {
-                    autoUrl = a.url;
+                    autoUrl = url;
                 }
             });
             if (autoUrl) {
@@ -714,28 +724,36 @@
         }
 
         function emitState() {
-            try { root.dispatchEvent(new CustomEvent('haerriz:agentic:state', {bubbles:true, detail:Object.assign({}, state)})); } catch (e) {}
+            emitAgentEvent('state', {filter_count: state.filters.length});
         }
 
         async function requestJson(url, options, networkRetries) {
             let response;
+            let raw;
+            const abort = new AbortController();
+            const timeout = window.setTimeout(function () { abort.abort(); }, 45000);
             try {
-                response = await fetch(url, options || {credentials:'same-origin'});
+                response = await fetch(url, Object.assign({credentials: 'same-origin'}, options, {signal: abort.signal}));
+                raw = await response.text();
             } catch (error) {
+                if (abort.signal.aborted) {
+                    throw new Error('The assistant took too long to respond. Check the result before retrying an action.');
+                }
                 if ((networkRetries || 0) > 0) {
                     await new Promise(function (resolve) { window.setTimeout(resolve, 500); });
                     return requestJson(url, options, networkRetries - 1);
                 }
                 throw new Error('The connection to the shopping assistant was interrupted. Please try again.');
+            } finally {
+                window.clearTimeout(timeout);
             }
-            const raw = await response.text();
             let json;
             try {
                 json = JSON.parse(raw);
             } catch (e) {
                 throw new Error('The shopping assistant received an invalid server response. Please try again.');
             }
-            if (!response.ok || !json.success) throw new Error(json.message || 'Request failed');
+            if (!response.ok || !json || !json.success) throw new Error((json && json.message) || 'Request failed');
             return json.data || {};
         }
 
@@ -770,19 +788,31 @@
                 const data=await requestJson(root.dataset.actionEndpoint,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8','X-Requested-With':'XMLHttpRequest'},body:body.toString()});
                 state.client_id=data.client_id||state.client_id; state.conversation_id=data.conversation_id||state.conversation_id;
                 if(data.cart&&typeof data.cart.cart_id==='string'&&data.cart.cart_id)state.cart_id=data.cart.cart_id;
-                addMessage('assistant',data.assistant_message||'Done.',data,true,true); persist(); emitState(); refreshStorefrontPrivateData(action); emitAgentEvent('direct-action-complete',{action:action,response:data});
-            } catch(e) { addMessage('assistant',e&&e.message?e.message:'The action could not be completed.',null,true); emitAgentEvent('direct-action-error',{action:action,error:e&&e.message?e.message:'Request failed'}); }
+                addMessage('assistant',data.assistant_message||'Done.',data,true,true); persist(); emitState(); refreshStorefrontPrivateData(action); emitAgentEvent('direct-action-complete',{action:action});
+            } catch(e) { addMessage('assistant',e&&e.message?e.message:'The action could not be completed.',null,true); emitAgentEvent('direct-action-error',{action:action}); }
             finally { send.disabled=false; input.disabled=false; status.textContent=''; input.focus(); }
+        }
+
+        function requestHistory(params) {
+            const body = new URLSearchParams(params);
+            body.set('client_id', state.client_id);
+            body.set('form_key', currentFormKey());
+            return requestJson(root.dataset.historyEndpoint, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: body.toString()
+            });
         }
 
         async function loadConversation(id) {
             if (!id) return false;
             status.textContent = 'Loading conversation…';
             try {
-                const url = new URL(root.dataset.historyEndpoint, location.href);
-                url.searchParams.set('conversation_id', id);
-                url.searchParams.set('client_id', state.client_id);
-                const data = await requestJson(url.toString(), {credentials:'same-origin'});
+                const data = await requestHistory({conversation_id: id});
                 state.client_id = data.client_id || state.client_id;
                 state.conversation_id = data.id || id;
                 messages.innerHTML = '';
@@ -809,10 +839,7 @@
             historyList.innerHTML = '';
             historyList.appendChild(text('div', 'agentic-commerce__empty', 'Loading…'));
             try {
-                const url = new URL(root.dataset.historyEndpoint, location.href);
-                url.searchParams.set('client_id', state.client_id);
-                url.searchParams.set('limit', '30');
-                const data = await requestJson(url.toString(), {credentials:'same-origin'});
+                const data = await requestHistory({limit: '30'});
                 state.client_id = data.client_id || state.client_id;
                 persist();
                 historyList.innerHTML = '';
@@ -860,7 +887,7 @@
             value = String(value || '').trim();
             if (!value || send.disabled) return;
             addMessage('user', value, null, true);
-            emitAgentEvent('turn-start', {message: value});
+            emitAgentEvent('turn-start');
             input.value = '';
             send.disabled = true;
             input.disabled = true;
@@ -885,7 +912,7 @@
                     method:'POST', credentials:'same-origin',
                     headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8','X-Requested-With':'XMLHttpRequest'},
                     body:body.toString()
-                }, 1);
+                }, requestId ? 1 : 0);
                 state.client_id = data.client_id || state.client_id;
                 state.conversation_id = data.conversation_id || data.session_id || state.conversation_id;
                 state.query_phrase = typeof data.query_phrase === 'string' ? data.query_phrase : state.query_phrase;
@@ -893,9 +920,9 @@
                 renderFilters(data.filters || []);
                 status.textContent = typeof data.total_count === 'number' && Array.isArray(data.products) && data.products.length ? (data.products.length + ' shown' + (data.total_count > data.products.length ? ' · ' + data.total_count + ' total' : '')) : '';
                 persist(); emitState();
-                emitAgentEvent('turn-complete', {message: value, response: data});
+                emitAgentEvent('turn-complete', {result_count: Array.isArray(data.products) ? data.products.length : 0});
             } catch (e) {
-                emitAgentEvent('turn-error', {message: value, error: e && e.message ? e.message : 'Request failed'});
+                emitAgentEvent('turn-error');
                 addMessage('assistant', e && e.message ? e.message : 'The shopping assistant is temporarily unavailable.', null, true);
                 status.textContent = '';
             } finally {
@@ -907,7 +934,10 @@
 
         form.addEventListener('submit', function (event) { event.preventDefault(); sendMessage(input.value); });
         input.addEventListener('keydown', function (event) {
-            if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(input.value); }
+            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+                event.preventDefault();
+                sendMessage(input.value);
+            }
         });
         reset.addEventListener('click', function () { startConversation().catch(function () { state.conversation_id=''; persist(); showWelcome(); }); });
         historyButton.addEventListener('click', function () {

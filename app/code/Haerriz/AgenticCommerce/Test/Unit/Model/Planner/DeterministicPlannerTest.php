@@ -9,13 +9,14 @@ use Haerriz\AgenticCommerce\Model\Config;
 use Haerriz\AgenticCommerce\Model\Intent\KnowledgeIntentMatcher;
 use Haerriz\AgenticCommerce\Model\Knowledge\KnowledgeService;
 use Haerriz\AgenticCommerce\Model\Planner\DeterministicPlanner;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class DeterministicPlannerTest extends TestCase
 {
     private function subject(): DeterministicPlanner
     {
-        $metadata = $this->createMock(AttributeMetadataService::class);
+        $metadata = $this->createStub(AttributeMetadataService::class);
         $metadata->method('getMetadata')->willReturn([
             [
                 'code' => 'color', 'label' => 'Color', 'frontend_input' => 'select',
@@ -26,12 +27,12 @@ class DeterministicPlannerTest extends TestCase
                 'options' => [['value' => '1', 'label' => 'Puma'], ['value' => '2', 'label' => 'Nike']],
             ],
         ]);
-        $config = $this->createMock(Config::class);
+        $config = $this->createStub(Config::class);
         $config->method('getPageSize')->willReturn(8);
         return new DeterministicPlanner(
             $metadata,
             $config,
-            new KnowledgeIntentMatcher($this->createMock(KnowledgeService::class))
+            new KnowledgeIntentMatcher($this->createStub(KnowledgeService::class))
         );
     }
 
@@ -213,13 +214,14 @@ class DeterministicPlannerTest extends TestCase
     }
 
     /** @dataProvider storeIdentityQuestions */
+    #[DataProvider('storeIdentityQuestions')]
     public function testStoreIdentityQuestionsUseAuthoritativeStoreInformationTool(string $question): void
     {
         $plan = $this->subject()->plan($question);
         self::assertSame('get_store_information', $plan['tools'][0]['name']);
     }
 
-    public function storeIdentityQuestions(): array
+    public static function storeIdentityQuestions(): array
     {
         return [
             'assistant and website' => ['who are you? What website is this?'],
@@ -282,6 +284,29 @@ class DeterministicPlannerTest extends TestCase
         self::assertSame('search_products', $plan['tools'][0]['name']);
         self::assertSame('pediatric emergency', $plan['tools'][0]['arguments']['phrase']);
         self::assertSame(['attribute' => 'price', 'direction' => 'ASC'], $plan['tools'][0]['arguments']['sort']);
+    }
+
+    public function testNewProductSearchDoesNotCarryAnOldPriceLimit(): void
+    {
+        $plan = $this->subject()->plan('show cheaper PVC rolls', [
+            'query_phrase' => 'measuring cups',
+            'filters' => [['attribute' => 'price', 'condition' => 'to', 'values' => ['100']]],
+        ]);
+        $args = $plan['tools'][0]['arguments'];
+        self::assertSame('pvc rolls', $args['phrase']);
+        self::assertSame([], $args['filters']);
+        self::assertSame(['attribute' => 'price', 'direction' => 'ASC'], $args['sort']);
+    }
+
+    public function testStockRefinementKeepsTheQueryAndBudget(): void
+    {
+        $plan = $this->subject()->plan('only show these in stock', [
+            'query_phrase' => 'measuring cups',
+            'filters' => [['attribute' => 'price', 'condition' => 'to', 'values' => ['500']]],
+        ]);
+        $args = $plan['tools'][0]['arguments'];
+        self::assertSame('measuring cups', $args['phrase']);
+        self::assertSame(['price', 'stock_status'], array_column($args['filters'], 'attribute'));
     }
 
     public function testLegacyProductNameAddResolvesAgainstServerRecentProducts(): void

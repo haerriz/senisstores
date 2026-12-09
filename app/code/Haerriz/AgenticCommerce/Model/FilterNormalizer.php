@@ -48,20 +48,20 @@ class FilterNormalizer
             }
             if ($meta !== null && in_array($meta['frontend_input'], ['select', 'multiselect', 'boolean'], true)) {
                 $values = array_map(fn(string $v): string => $this->metadataService->resolveOption($attribute, $v, $storeId), $values);
-                if (count($values) > 1) {
+                if ($condition === 'eq' && count($values) > 1) {
                     $condition = 'in';
                 }
             }
             if ($attribute === 'price') {
                 $values = array_map(static fn(string $v): string => (string)(float)str_replace(',', '', $v), $values);
             }
-            $normalized[$attribute] = [
+            $normalized[] = [
                 'attribute' => $attribute,
                 'condition' => $condition,
                 'values' => array_slice($values, 0, 20),
                 'label' => (string)($filter['label'] ?? ($meta['label'] ?? ucfirst(str_replace('_', ' ', $attribute)))),
             ];
         }
-        return array_values($normalized);
+        return $normalized;
     }
 }

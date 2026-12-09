@@ -10,15 +10,31 @@ use Magento\Framework\App\Action\Action;
 use Magento\Framework\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\Data\Form\FormKey\Validator as FormKeyValidator;
 use Magento\Framework\Exception\LocalizedException;
 
 class Execute extends Action implements HttpPostActionInterface
 {
-    public function __construct(Context $context, private JsonFactory $jsonFactory, private DirectActionService $actions, private InputSanitizer $sanitizer) { parent::__construct($context); }
+    public function __construct(
+        Context $context,
+        private JsonFactory $jsonFactory,
+        private DirectActionService $actions,
+        private InputSanitizer $sanitizer,
+        private FormKeyValidator $formKeyValidator
+    ) {
+        parent::__construct($context);
+    }
 
     public function execute()
     {
         $result = $this->jsonFactory->create();
+        $result->setHeader('Cache-Control', 'private, no-store', true);
+        if (!$this->formKeyValidator->validate($this->getRequest())) {
+            return $result->setHttpResponseCode(403)->setData([
+                'success' => false,
+                'message' => (string)__('Your session has expired. Refresh the page and try again.')
+            ]);
+        }
         try {
             $context = $this->sanitizer->context($this->getRequest()->getParam('context') !== null ? (string)$this->getRequest()->getParam('context') : null);
             $idempotencyKey=mb_substr(trim((string)$this->getRequest()->getParam('idempotency_key','')),0,128);

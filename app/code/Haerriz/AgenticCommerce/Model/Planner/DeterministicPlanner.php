@@ -361,14 +361,11 @@ class DeterministicPlanner implements PlannerInterface
             return ['assistant_message' => '', 'tools' => [['name' => 'search_categories', 'arguments' => ['query' => trim($m[1]), 'limit' => 5]]]];
         }
 
-        $filters = $this->contextFilters($context);
-        $filters = $this->removeRequestedFilters($filters, $lower);
-        if (preg_match('/\b(?:only\s+)?(?:in[ -]?stock|available now|currently available)\b/u', $lower)) {
-            $filters['stock_status'] = ['attribute'=>'stock_status','condition'=>'eq','values'=>['1'],'label'=>(string)__('In stock')];
-        }
         $extracted = $this->extractFilters($lower);
-        foreach ($extracted as $filter) {
-            $filters[$filter['attribute']] = $filter;
+        if (preg_match('/\b(?:only\s+)?(?:in[ -]?stock|available now|currently available)\b/u', $lower)) {
+            $extracted['stock_status'] = [
+                'attribute' => 'stock_status', 'condition' => 'eq', 'values' => ['1'], 'label' => (string)__('In stock')
+            ];
         }
 
         $sort = [];
@@ -386,9 +383,12 @@ class DeterministicPlanner implements PlannerInterface
 
         $pageSize = $this->requestedPageSize($lower) ?: $this->config->getPageSize();
         $phrase = $this->extractSearchPhrase($lower, $extracted);
-        if ($this->isRefinementOnly($lower, $phrase, $extracted)
-            && !$this->isFreshCatalogSortRequest($lower, $phrase, $sort)) {
+        $refinesPriorSearch = $this->isRefinementOnly($lower, $phrase)
+            && !$this->isFreshCatalogSortRequest($lower, $phrase, $sort);
+        $filters = $extracted;
+        if ($refinesPriorSearch) {
             $phrase = trim((string)($context['query_phrase'] ?? $phrase));
+            $filters = array_replace($this->removeRequestedFilters($this->contextFilters($context), $lower), $extracted);
         }
 
         if (!$this->shouldSearchCatalog($lower, $phrase, $extracted, $sort, $context)) {
@@ -1150,6 +1150,7 @@ class DeterministicPlanner implements PlannerInterface
     private function extractSearchPhrase(string $message, array $extractedFilters = []): string
     {
         $phrase = mb_strtolower($message);
+        $phrase = preg_replace('/\b(?:in[ -]?stock|available now|currently available|name a to z|alphabetical)\b/u', ' ', $phrase) ?? $phrase;
         $phrase = preg_replace('/\b(?:under|below|less than|up to|max(?:imum)?(?: of)?|above|over|more than|at least|min(?:imum)?(?: of)?)\s*(?:₹|rs\.?|inr|\$)?\s*[\d,.]+/iu', ' ', $phrase) ?? $phrase;
         $phrase = preg_replace('/\bbetween\s*(?:₹|rs\.?|inr|\$)?\s*[\d,.]+\s*(?:and|to|-)\s*(?:₹|rs\.?|inr|\$)?\s*[\d,.]+/iu', ' ', $phrase) ?? $phrase;
         $phrase = preg_replace('/^(?:please\s+)?(?:show|find|give|list)\s+(?:me\s+)?(?:the\s+)?\d{1,2}\b/iu', ' ', $phrase) ?? $phrase;
@@ -1176,7 +1177,7 @@ class DeterministicPlanner implements PlannerInterface
         return mb_substr(trim(preg_replace('/\s+/u', ' ', $phrase) ?? $phrase), 0, 180);
     }
 
-    private function isRefinementOnly(string $message, string $phrase, array $extracted): bool
+    private function isRefinementOnly(string $message, string $phrase): bool
     {
         if ($phrase === '') {
             return true;
@@ -1184,11 +1185,7 @@ class DeterministicPlanner implements PlannerInterface
         if (preg_match('/^\s*(?:remove|clear)\b/u', $message)) {
             return true;
         }
-        if (preg_match('/\b(?:cheap(?:est|er)?|more affordable|low(?:est)? price|costliest|expensive|most expensive|high(?:est)? price|low to high|high to low|alphabetical)\b/u', $message)
-            && $extracted === [] && $this->requestedPageSize($message) === 0) {
-            return true;
-        }
-        return false;
+        return (bool)preg_match('/^(?:(?:same|those|these|ones?|results?|them|it|now|just|instead)(?:\s+|$))+$/u', $phrase);
     }
 
     private function isFreshCatalogSortRequest(string $message, string $phrase, array $sort): bool

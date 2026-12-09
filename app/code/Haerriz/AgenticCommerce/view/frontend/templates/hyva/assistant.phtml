@@ -53,7 +53,7 @@ $rootId = 'haerriz-agentic-commerce-' . substr(hash('sha256', $block->getNameInL
         </label>
         <textarea id="<?= $escaper->escapeHtmlAttr($rootId) ?>-input"
                   data-agentic-input rows="2" maxlength="<?= (int)$block->getMaxMessageLength() ?>"
-                  placeholder="<?= $escaper->escapeHtmlAttr(__('Try: show 3 premium courses, costliest first')) ?>"></textarea>
+                  placeholder="<?= $escaper->escapeHtmlAttr(__('Try a product name, SKU, or price range')) ?>"></textarea>
         <button type="submit" class="agentic-commerce__send" data-agentic-send><?= $escaper->escapeHtml(__('Send')) ?></button>
     </form>
     <p class="agentic-commerce__status" data-agentic-status role="status"></p>

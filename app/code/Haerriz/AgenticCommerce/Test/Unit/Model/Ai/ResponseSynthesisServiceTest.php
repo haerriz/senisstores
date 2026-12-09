@@ -9,24 +9,26 @@ use Haerriz\AgenticCommerce\Model\Ai\ExternalFactPolicy;
 use Haerriz\AgenticCommerce\Model\Ai\ResponseProviderInterface;
 use Haerriz\AgenticCommerce\Model\Ai\ResponseSynthesisService;
 use Haerriz\AgenticCommerce\Model\Config;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class ResponseSynthesisServiceTest extends TestCase
 {
     /** @dataProvider cmsTools */
+    #[DataProvider('cmsTools')]
     public function testCmsFactsKeepAuthoritativeMagentoWording(string $tool): void
     {
-        $config = $this->createMock(Config::class);
+        $config = $this->createStub(Config::class);
         $config->method('isAiResponseSynthesisEnabled')->willReturn(true);
         $config->method('getAiProvider')->willReturn('openai');
         $provider = $this->createMock(ResponseProviderInterface::class);
         $provider->expects(self::never())->method('synthesize');
-        $policy = $this->createMock(ToolPolicy::class);
+        $policy = $this->createStub(ToolPolicy::class);
         $policy->method('mutatesState')->willReturn(false);
         $subject = new ResponseSynthesisService(
             $config,
             $provider,
-            $this->createMock(ExternalFactPolicy::class),
+            $this->createStub(ExternalFactPolicy::class),
             $policy
         );
 
@@ -42,7 +44,7 @@ class ResponseSynthesisServiceTest extends TestCase
         );
     }
 
-    public function cmsTools(): array
+    public static function cmsTools(): array
     {
         return [
             'knowledge answer' => ['answer_store_question'],

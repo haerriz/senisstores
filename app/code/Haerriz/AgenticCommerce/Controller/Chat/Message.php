@@ -11,6 +11,7 @@ use Magento\Framework\App\Action\Action;
 use Magento\Framework\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\Data\Form\FormKey\Validator as FormKeyValidator;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Store\Model\StoreManagerInterface;
 
@@ -22,7 +23,8 @@ class Message extends Action implements HttpPostActionInterface
         private AgentService $agent,
         private InputSanitizer $sanitizer,
         private IdempotencyService $idempotency,
-        private StoreManagerInterface $storeManager
+        private StoreManagerInterface $storeManager,
+        private FormKeyValidator $formKeyValidator
     ) {
         parent::__construct($context);
     }
@@ -30,6 +32,13 @@ class Message extends Action implements HttpPostActionInterface
     public function execute()
     {
         $result = $this->jsonFactory->create();
+        $result->setHeader('Cache-Control', 'private, no-store', true);
+        if (!$this->formKeyValidator->validate($this->getRequest())) {
+            return $result->setHttpResponseCode(403)->setData([
+                'success' => false,
+                'message' => (string)__('Your session has expired. Refresh the page and try again.')
+            ]);
+        }
         $idempotencyKey = '';
         $scope = '';
         $storeId = 0;
