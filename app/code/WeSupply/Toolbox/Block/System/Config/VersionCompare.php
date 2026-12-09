@@ -145,8 +145,6 @@ class VersionCompare extends Field
             $version = $latestVersions['modules'][self::MODULE_NAME]['version'];
         }
 
-        curl_close($curl);
-
         return $version;
     }
 

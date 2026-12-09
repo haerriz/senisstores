@@ -8,6 +8,7 @@ use Haerriz\AgenticCommerce\Model\Search\SearchAdapterInterface;
 use Magento\Catalog\Model\Product\Visibility;
 use Magento\CatalogInventory\Helper\Stock as StockHelper;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+use Magento\Framework\DB\Sql\Expression;
 use Magento\Store\Model\StoreManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -141,7 +142,7 @@ class ProductSearchService implements SearchAdapterInterface
         $aggregate = $collection->getConnection()->select()
             ->from(
                 ['agentic_bestseller_source' => $table],
-                ['product_id', 'qty_ordered' => new \Zend_Db_Expr('SUM(qty_ordered)')]
+                ['product_id', 'qty_ordered' => new Expression('SUM(qty_ordered)')]
             )
             ->where('store_id IN (?)', [0, $storeId])
             ->group('product_id');
@@ -151,7 +152,7 @@ class ProductSearchService implements SearchAdapterInterface
             'e.entity_id = agentic_bestseller.product_id',
             []
         );
-        $select->order(new \Zend_Db_Expr(
+        $select->order(new Expression(
             'COALESCE(agentic_bestseller.qty_ordered, 0) ' . ($direction === 'ASC' ? 'ASC' : 'DESC')
         ));
         $select->order('e.entity_id DESC');

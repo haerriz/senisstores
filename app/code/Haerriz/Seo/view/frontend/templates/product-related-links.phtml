@@ -1,0 +1,58 @@
+<?php
+$product = $block->getProduct();
+if (!$product) {
+    return;
+}
+
+$urlKey = (string) $product->getUrlKey();
+$cementAlternatives = [
+    'birla-white-portland-cement-1kg' => [
+        'copy' => __('For larger or repeated finishing jobs, compare the 5 kg pack.'),
+        'links' => ['birla-white-portland-cement-5kg.html' => __('Birla White Cement 5 kg')],
+    ],
+    'birla-white-portland-cement-5kg' => [
+        'copy' => __('If you only need white cement for small patches or touch-ups, consider the 1 kg pack.'),
+        'links' => ['birla-white-portland-cement-1kg.html' => __('Birla White Cement 1 kg')],
+    ],
+];
+$cupSet = 'measuring-cup-set-of-5-combo';
+$singleCups = [
+    '50ml-aluminium-measuring-cup.html' => __('50 ml aluminium measuring cup'),
+    '100ml-aluminium-measuring-cup.html' => __('100 ml aluminium measuring cup'),
+    '200ml-aluminium-measuring-cup.html' => __('200 ml aluminium measuring cup'),
+    '500ml-aluminium-measuring-cup.html' => __('500 ml aluminium measuring cup'),
+    '1-ltr-aluminium-measuring-cup.html' => __('1 litre aluminium measuring cup'),
+];
+
+if (isset($cementAlternatives[$urlKey])) {
+    $heading = __('Compare Birla White Cement pack sizes');
+    $copy = $cementAlternatives[$urlKey]['copy'];
+    $links = $cementAlternatives[$urlKey]['links'];
+} elseif ($urlKey === $cupSet) {
+    $heading = __('Shop individual measuring cup sizes');
+    $copy = __('The individual listings show the current price and stock for each capacity.');
+    $links = $singleCups;
+} elseif (isset($singleCups[$urlKey . '.html'])) {
+    $heading = __('Need more than one cup size?');
+    $copy = __('The five-piece set includes 50 ml, 100 ml, 200 ml, 500 ml and 1 litre cups.');
+    $links = [
+        $cupSet . '.html' => __('Five-piece aluminium measuring cup set'),
+        'metric.html' => __('Browse measuring cups and weighing machines'),
+    ];
+} else {
+    return;
+}
+?>
+<section class="block" aria-labelledby="related-product-heading">
+    <h2 id="related-product-heading"><?= $escaper->escapeHtml($heading) ?></h2>
+    <p><?= $escaper->escapeHtml($copy) ?></p>
+    <ul>
+        <?php foreach ($links as $path => $label): ?>
+            <li>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('', ['_direct' => $path, '_nosid' => true])) ?>">
+                    <?= $escaper->escapeHtml($label) ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</section>

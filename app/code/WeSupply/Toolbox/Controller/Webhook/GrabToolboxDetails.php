@@ -206,8 +206,6 @@ class GrabToolboxDetails extends Action
             $version = $latestVersions['modules'][self::MODULE_NAME]['version'];
         }
 
-        curl_close($curl);
-
         return ['latest_toolbox_version' => $version];
     }
 

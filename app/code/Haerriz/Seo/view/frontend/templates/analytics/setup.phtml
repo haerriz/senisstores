@@ -1,0 +1,20 @@
+<?php
+$mixins = <<<'JS'
+require.config({
+    config: {
+        mixins: {
+            'Magento_GoogleGtag/js/google-analytics': {
+                'Haerriz_Seo/js/funnel-v2/ga4-native-mixin': true
+            },
+            'Magento_Checkout/js/action/set-shipping-information': {
+                'Haerriz_Seo/js/funnel-v2/ga4-shipping-mixin': true
+            },
+            'Razorpay_Magento/js/view/payment/method-renderer/razorpay-method': {
+                'Haerriz_Seo/js/funnel-v2/ga4-razorpay-mixin': true
+            }
+        }
+    }
+});
+JS;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $mixins, false) ?>

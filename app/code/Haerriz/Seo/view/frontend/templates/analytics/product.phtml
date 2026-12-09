@@ -1,10 +1,20 @@
 <?php
 $product = $block->getProduct();
-$item = ['item_id'=>(string)$product->getSku(),'item_name'=>(string)$product->getName(),'price'=>(float)$product->getFinalPrice(),'quantity'=>1];
+$price = (float) $product->getPriceInfo()->getPrice('final_price')->getAmount()->getValue();
+$payload = [
+    'currency' => (string) $product->getStore()->getCurrentCurrencyCode(),
+    'value' => $price,
+    'items' => [[
+        'item_id' => (string) $product->getSku(),
+        'item_name' => (string) $product->getName(),
+        'price' => $price,
+        'quantity' => 1,
+    ]],
+];
 ?>
-<script>
-window.senisGa4('view_item', <?= /* @noEscape */ json_encode(['currency'=>'INR','value'=>(float)$product->getFinalPrice(),'items'=>[$item]], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>);
-</script>
 <script type="text/x-magento-init">
-{"#product_addtocart_form":{"Haerriz_Seo/js/ga4-product":<?= /* @noEscape */ json_encode(['currency'=>'INR','value'=>(float)$product->getFinalPrice(),'items'=>[$item]], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>}}
+{"*":{"Haerriz_Seo/js/funnel-v2/ga4-product":<?= /* @noEscape */ json_encode(
+    $payload,
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE
+) ?>}}
 </script>

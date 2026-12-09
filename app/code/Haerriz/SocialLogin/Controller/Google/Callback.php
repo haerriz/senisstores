@@ -78,7 +78,7 @@ class Callback extends Action
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 20);
         $tokenResponse = curl_exec($ch);
-        curl_close($ch);
+        unset($ch);
 
         $tokenData = json_decode($tokenResponse, true);
         if (!isset($tokenData['access_token'])) {
@@ -94,7 +94,7 @@ class Callback extends Action
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 20);
         $userInfoResponse = curl_exec($ch);
-        curl_close($ch);
+        unset($ch);
 
         $userInfo = json_decode($userInfoResponse, true);
         if (!isset($userInfo['email']) || empty($userInfo['verified_email'])) {

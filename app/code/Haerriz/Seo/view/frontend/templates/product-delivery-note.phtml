@@ -1,0 +1,6 @@
+<?php if ($block->getProduct()->isSaleable()): ?>
+    <p class="product-delivery-note">
+        <?= $block->escapeHtml(__('Add items to your cart, then use Estimate Shipping and Tax to check delivery for your PIN code.')) ?>
+        <a href="<?= $block->escapeUrl($block->getUrl('checkout/cart')) ?>"><?= $block->escapeHtml(__('View cart')) ?></a>
+    </p>
+<?php endif; ?>

@@ -2,6 +2,7 @@
 /** @var \Haerriz\Seo\Block\CategoryBranches $block */
 /** @var \Magento\Framework\Escaper $escaper */
 $branches = $block->getBranches();
+$whiteCementPacks = method_exists($block, 'getWhiteCementPacks') ? $block->getWhiteCementPacks() : [];
 ?>
 <?php if ($branches): ?>
     <nav class="senis-category-branches" aria-label="<?= $escaper->escapeHtmlAttr(__('Browse subcategories')) ?>">
@@ -11,6 +12,20 @@ $branches = $block->getBranches();
                 <li>
                     <a href="<?= $escaper->escapeUrl($branch->getUrl()) ?>">
                         <?= $escaper->escapeHtml($branch->getName()) ?>
+                    </a>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </nav>
+<?php endif; ?>
+<?php if ($whiteCementPacks): ?>
+    <nav class="senis-category-branches" aria-label="<?= $escaper->escapeHtmlAttr(__('White cement pack sizes')) ?>">
+        <strong><?= $escaper->escapeHtml(__('White cement for finishing work')) ?></strong>
+        <ul>
+            <?php foreach ($whiteCementPacks as $path => $label): ?>
+                <li>
+                    <a href="<?= $escaper->escapeUrl($block->getUrl('', ['_direct' => $path])) ?>">
+                        <?= $escaper->escapeHtml($label) ?>
                     </a>
                 </li>
             <?php endforeach; ?>

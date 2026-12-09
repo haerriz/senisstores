@@ -70,7 +70,7 @@ class Callback extends Action
         curl_setopt($ch, CURLOPT_HTTPHEADER, ['Accept: application/json']);
         curl_setopt($ch, CURLOPT_TIMEOUT, 20);
         $tokenResponse = curl_exec($ch);
-        curl_close($ch);
+        unset($ch);
 
         $tokenData = json_decode($tokenResponse, true);
         if (!isset($tokenData['access_token'])) {
@@ -85,7 +85,7 @@ class Callback extends Action
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 20);
         $userInfoResponse = curl_exec($ch);
-        curl_close($ch);
+        unset($ch);
         $userInfo = json_decode($userInfoResponse, true);
 
         // Get Emails (GitHub sometimes hides email in the main profile)
@@ -95,7 +95,7 @@ class Callback extends Action
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, 20);
         $emailsResponse = curl_exec($ch);
-        curl_close($ch);
+        unset($ch);
         $emailsData = json_decode($emailsResponse, true);
 
         $primaryEmail = null;
