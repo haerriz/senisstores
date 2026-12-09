@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4eee11b17cfadf1ade53422a8e252f14",
+    "content-hash": "df6b3b44f140f23dc5a4ee59c526b678",
     "packages": [
         {
             "name": "2tvenom/cborencode",
@@ -3091,6 +3091,81 @@
                 }
             ],
             "time": "2026-11-21T23:48:40+00:00"
+        },
+        {
+            "name": "haerriz/module-agentic-commerce",
+            "version": "v5.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/haerriz/magento2-module-agentic-commerce.git",
+                "reference": "2eddc86197a16857fd3b3ade96a0e4e4b3b44637"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/haerriz/magento2-module-agentic-commerce/zipball/2eddc86197a16857fd3b3ade96a0e4e4b3b44637",
+                "reference": "2eddc86197a16857fd3b3ade96a0e4e4b3b44637",
+                "shasum": ""
+            },
+            "require": {
+                "ext-mbstring": "*",
+                "magento/framework": "^103.0",
+                "magento/module-authorization": "*",
+                "magento/module-bundle": "*",
+                "magento/module-catalog": "*",
+                "magento/module-catalog-inventory": "*",
+                "magento/module-catalog-search": "*",
+                "magento/module-checkout": "*",
+                "magento/module-cms": "*",
+                "magento/module-config": "*",
+                "magento/module-configurable-product": "*",
+                "magento/module-cron": "*",
+                "magento/module-customer": "*",
+                "magento/module-directory": "*",
+                "magento/module-downloadable": "*",
+                "magento/module-eav": "*",
+                "magento/module-graph-ql": "*",
+                "magento/module-grouped-product": "*",
+                "magento/module-newsletter": "*",
+                "magento/module-payment": "*",
+                "magento/module-product-alert": "*",
+                "magento/module-quote": "*",
+                "magento/module-review": "*",
+                "magento/module-sales": "*",
+                "magento/module-shipping": "*",
+                "magento/module-store": "*",
+                "magento/module-webapi": "*",
+                "magento/module-wishlist": "*",
+                "php": ">=8.1 <8.6"
+            },
+            "suggest": {
+                "magento/module-inventory-sales-api": "Enables MSI website-stock salable quantity and requested-quantity checks; CatalogInventory remains the fallback."
+            },
+            "type": "magento2-module",
+            "autoload": {
+                "files": [
+                    "registration.php"
+                ],
+                "psr-4": {
+                    "Haerriz\\AgenticCommerce\\": ""
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "OSL-3.0"
+            ],
+            "description": "Agentic storefront platform for Magento Open Source and Adobe Commerce: governed conversational access to catalog, inventory/MSI availability, pricing, product options, cart, checkout, customer account, newsletter, reviews, alerts, wishlist, orders, recommendations, CMS knowledge, GraphQL/headless/PWA, Hyva and Luma.",
+            "homepage": "https://github.com/haerriz/magento2-module-agentic-commerce",
+            "keywords": [
+                "adobe-commerce",
+                "catalog-search",
+                "magento2",
+                "shopping-assistant"
+            ],
+            "support": {
+                "issues": "https://github.com/haerriz/magento2-module-agentic-commerce/issues",
+                "source": "https://github.com/haerriz/magento2-module-agentic-commerce"
+            },
+            "time": "2026-12-09T10:30:33+00:00"
         },
         {
             "name": "justinrainbow/json-schema",
