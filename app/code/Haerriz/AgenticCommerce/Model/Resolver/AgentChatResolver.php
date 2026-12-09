@@ -19,7 +19,7 @@ class AgentChatResolver implements ResolverInterface
     ) {
     }
 
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null)
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         $input = is_array($args['input'] ?? null) ? $args['input'] : [];
         if (trim((string)($input['message'] ?? '')) === '') {

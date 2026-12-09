@@ -15,7 +15,7 @@ class UnsubscribeNewsletterResolver implements ResolverInterface
 {
     public function __construct(private NewsletterService $newsletter, private CustomerContext $customerContext, private IdempotentExecutor $idempotent) {}
 
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null): array
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null): array
     {
         $input = (array)($args['input'] ?? []);
         $identity = $this->customerContext->identityForTool($context, null, 'unsubscribe_newsletter');

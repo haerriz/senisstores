@@ -10,7 +10,7 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 class InventoryResolver implements ResolverInterface
 {
     public function __construct(private InventoryService $inventory, private CustomerContext $customerContext) {}
-    public function resolve(Field $field,$context,ResolveInfo $info,array $value=null,array $args=null)
+    public function resolve(Field $field,$context,ResolveInfo $info,?array $value=null,?array $args=null)
     {
         $this->customerContext->identityForTool($context, null, 'get_inventory');
         return $this->inventory->get((string)($args['sku']??''),(int)$context->getExtensionAttributes()->getStore()->getId(),(float)($args['requested_qty']??1));

@@ -10,7 +10,7 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 class ProductPriceResolver implements ResolverInterface
 {
     public function __construct(private PriceInsightService $prices, private CustomerContext $customerContext) {}
-    public function resolve(Field $field,$context,ResolveInfo $info,array $value=null,array $args=null)
+    public function resolve(Field $field,$context,ResolveInfo $info,?array $value=null,?array $args=null)
     {
         $identity=$this->customerContext->identityForTool($context, null, 'get_product_price');
         return $this->prices->get((string)($args['sku']??''),(int)$context->getExtensionAttributes()->getStore()->getId(),(int)($identity['customer_group_id']??0));

@@ -15,7 +15,7 @@ class AttributeMetadataResolver implements ResolverInterface
     {
     }
 
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null): array
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null): array
     {
         return $this->metadataService->getMetadata(isset($args['search']) ? (string)$args['search'] : null);
     }

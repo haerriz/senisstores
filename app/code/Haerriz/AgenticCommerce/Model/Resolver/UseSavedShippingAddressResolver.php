@@ -21,7 +21,7 @@ class UseSavedShippingAddressResolver implements ResolverInterface
         private IdempotentExecutor $idempotent
     ) {}
 
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null): array
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null): array
     {
         $input = (array)($args['input'] ?? []);
         $identity = $this->customerContext->identityForTool($context, $input['client_id'] ?? null, 'use_saved_shipping_address');

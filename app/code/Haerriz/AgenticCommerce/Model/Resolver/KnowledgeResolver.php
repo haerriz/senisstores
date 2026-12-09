@@ -8,5 +8,5 @@ use Magento\Framework\GraphQl\Config\Element\Field; use Magento\Framework\GraphQ
 class KnowledgeResolver implements ResolverInterface
 {
     public function __construct(private KnowledgeService $service, private CustomerContext $customerContext){}
-    public function resolve(Field $field,$context,ResolveInfo $info,array $value=null,array $args=null):array { $this->customerContext->identityForTool($context, null, 'answer_store_question'); return $this->service->search((string)($args['query']??''),(int)($args['limit']??3)); }
+    public function resolve(Field $field,$context,ResolveInfo $info,?array $value=null,?array $args=null):array { $this->customerContext->identityForTool($context, null, 'answer_store_question'); return $this->service->search((string)($args['query']??''),(int)($args['limit']??3)); }
 }

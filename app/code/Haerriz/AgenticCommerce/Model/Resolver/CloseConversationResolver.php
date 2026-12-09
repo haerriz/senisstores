@@ -17,7 +17,7 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 class CloseConversationResolver implements ResolverInterface
 {
     public function __construct(private ConversationService $service, private CustomerContext $customerContext) {}
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null)
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         $input = is_array($args['input'] ?? null) ? $args['input'] : [];
         $id = trim((string)($input['conversation_id'] ?? ''));

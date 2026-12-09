@@ -10,7 +10,7 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 class ProductExperienceResolver implements ResolverInterface
 {
     public function __construct(private ProductExperienceService $experience, private CustomerContext $customerContext) {}
-    public function resolve(Field $field,$context,ResolveInfo $info,array $value=null,array $args=null)
+    public function resolve(Field $field,$context,ResolveInfo $info,?array $value=null,?array $args=null)
     {
         $identity=$this->customerContext->identityForTool($context, null, 'get_product_experience');
         $data=$this->experience->get((string)($args['sku']??''),(int)$context->getExtensionAttributes()->getStore()->getId(),(float)($args['requested_qty']??1),(int)($args['review_limit']??3),(int)($identity['customer_group_id']??0));

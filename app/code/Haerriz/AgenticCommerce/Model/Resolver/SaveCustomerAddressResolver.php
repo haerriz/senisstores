@@ -15,7 +15,7 @@ class SaveCustomerAddressResolver implements ResolverInterface
 {
     public function __construct(private CustomerAccountService $customers, private CustomerContext $customerContext, private IdempotentExecutor $idempotent) {}
 
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null): array
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null): array
     {
         $input = (array)($args['input'] ?? []);
         $identity = $this->customerContext->identityForTool($context, null, 'save_customer_address');

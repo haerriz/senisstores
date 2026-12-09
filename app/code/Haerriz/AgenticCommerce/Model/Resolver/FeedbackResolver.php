@@ -15,7 +15,7 @@ use Magento\Framework\Exception\LocalizedException;
 class FeedbackResolver implements ResolverInterface
 {
     public function __construct(private FeedbackService $feedback,private CustomerContext $customerContext) {}
-    public function resolve(Field $field,$context,ResolveInfo $info,array $value=null,array $args=null)
+    public function resolve(Field $field,$context,ResolveInfo $info,?array $value=null,?array $args=null)
     {
         $input=(array)($args['input']??[]);
         try {

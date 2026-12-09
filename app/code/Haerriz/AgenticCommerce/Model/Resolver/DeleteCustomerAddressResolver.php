@@ -25,7 +25,7 @@ class DeleteCustomerAddressResolver implements ResolverInterface
         private ConversationRepository $conversations
     ) {}
 
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null): array
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null): array
     {
         $identity = $this->customerContext->identityForTool($context, $args['client_id'] ?? null, 'prepare_delete_saved_address');
         $address = $this->customers->ownedAddress($identity, (int)($args['address_id'] ?? 0));

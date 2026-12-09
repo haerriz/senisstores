@@ -10,7 +10,7 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 class ProductQuestionResolver implements ResolverInterface
 {
     public function __construct(private ProductQuestionService $questions, private CustomerContext $customerContext) {}
-    public function resolve(Field $field,$context,ResolveInfo $info,array $value=null,array $args=null)
+    public function resolve(Field $field,$context,ResolveInfo $info,?array $value=null,?array $args=null)
     {
         $identity=$this->customerContext->identityForTool($context,null,'answer_product_question');
         return $this->questions->answer((string)($args['sku']??''),(string)($args['question']??''),(int)$context->getExtensionAttributes()->getStore()->getId(),(int)($identity['customer_group_id']??0));

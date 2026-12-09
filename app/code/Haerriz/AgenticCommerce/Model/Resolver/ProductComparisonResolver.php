@@ -10,7 +10,7 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 class ProductComparisonResolver implements ResolverInterface
 {
     public function __construct(private ProductComparisonService $comparison, private CustomerContext $customerContext) {}
-    public function resolve(Field $field,$context,ResolveInfo $info,array $value=null,array $args=null)
+    public function resolve(Field $field,$context,ResolveInfo $info,?array $value=null,?array $args=null)
     {
         $identity=$this->customerContext->identityForTool($context,null,'compare_products');
         return $this->comparison->compare((array)($args['skus']??[]),(int)$context->getExtensionAttributes()->getStore()->getId(),(array)($args['focus']??[]),(int)($identity['customer_group_id']??0),mb_substr(trim((string)($args['goal']??'')),0,500));

@@ -18,7 +18,7 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 class CartResolver implements ResolverInterface
 {
     public function __construct(private CartService $cartService, private IdentityResolver $identityResolver, private CustomerContext $customerContext) {}
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null)
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         $identity = $this->customerContext->identityForTool($context, $args['client_id'] ?? null, 'get_cart');
         try {

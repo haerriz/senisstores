@@ -9,5 +9,5 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 class CountriesResolver implements ResolverInterface
 {
     public function __construct(private DirectoryService $directory) {}
-    public function resolve(Field $field,$context,ResolveInfo $info,array $value=null,array $args=null){return $this->directory->countries((int)($args['limit']??300));}
+    public function resolve(Field $field,$context,ResolveInfo $info,?array $value=null,?array $args=null){return $this->directory->countries((int)($args['limit']??300));}
 }
