@@ -35,7 +35,7 @@ class GenerateFeed extends Command
              ->addOption('all', 'a', InputOption::VALUE_NONE, 'Generate all active profiles');
     }
 
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $all       = (bool)$input->getOption('all');
         $profileId = (int)$input->getOption('profile');
