@@ -114,6 +114,29 @@
         </arguments>
     </type>
 
+    <!-- Magento constructs console commands during setup before the default website exists. -->
+    <type name="Haerriz\GoogleShoppingFeed\Console\Command\GenerateFeed">
+        <arguments>
+            <argument name="orchestrator" xsi:type="object">Haerriz\GoogleShoppingFeed\Model\Generation\Orchestrator\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Haerriz\GoogleShoppingFeed\Console\Command\ConsumeFeedJobs">
+        <arguments>
+            <argument name="orchestrator" xsi:type="object">Haerriz\GoogleShoppingFeed\Model\Generation\Orchestrator\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Haerriz\GoogleShoppingFeed\Console\Command\ValidateFeed">
+        <arguments>
+            <argument name="rowBuilder" xsi:type="object">Haerriz\GoogleShoppingFeed\Model\Mapping\RowBuilder\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Haerriz\GoogleShoppingFeed\Console\Command\MerchantSync">
+        <arguments>
+            <argument name="synchronizer" xsi:type="object">Haerriz\GoogleShoppingFeed\Model\Api\ProductSynchronizer\Proxy</argument>
+            <argument name="productProvider" xsi:type="object">Haerriz\GoogleShoppingFeed\Api\ProductProviderInterface\Proxy</argument>
+        </arguments>
+    </type>
+
     <!-- Product Type Strategy Pool: maps Magento product types to feed resolver strategies -->
     <type name="Haerriz\GoogleShoppingFeed\Model\Product\Type\Pool">
         <arguments>

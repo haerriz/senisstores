@@ -56,7 +56,6 @@ class KnowledgeServiceTest extends TestCase
             new Json()
         );
         $method = new ReflectionMethod($subject, 'analyzeContent');
-        $method->setAccessible(true);
         return $method->invoke($subject, $html, 'http://shop.example/');
     }
 }

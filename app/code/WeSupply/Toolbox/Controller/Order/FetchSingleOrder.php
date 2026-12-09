@@ -120,7 +120,7 @@ class FetchSingleOrder extends Action
 
         $orderId = $this->cleanOrderId();
         switch ($this->orderIdIsInternal) {
-            case TRUE;
+            case TRUE:
                 $order = $this->orderRepository->getByOrderId($orderId, $triggerUpdate);
                 break;
             default:

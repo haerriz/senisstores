@@ -15,7 +15,7 @@ class ScopeConfig
     ) {
         if ($path == 'csp/mode/storefront/report_only') {
             if ($subject->getValue('weltpixel_backend_developer/csp/change_system_value')) {
-                $result = (boolean) $subject->getValue('weltpixel_backend_developer/csp/report_only');
+                $result = (bool) $subject->getValue('weltpixel_backend_developer/csp/report_only');
             }
         }
         return $result;
@@ -30,7 +30,7 @@ class ScopeConfig
     ) {
         if (preg_match('/^csp\/mode\/storefront_[^\/]+\/report_only$/', $path)) {
             if ($subject->getValue('weltpixel_backend_developer/csp/change_system_value')) {
-                $result = (boolean) $subject->getValue('weltpixel_backend_developer/csp/report_only');
+                $result = (bool) $subject->getValue('weltpixel_backend_developer/csp/report_only');
             }
         }
         return $result;
